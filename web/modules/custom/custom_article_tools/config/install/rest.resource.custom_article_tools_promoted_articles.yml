@@ -1,0 +1,7 @@
+id: custom_article_tools_promoted_articles
+plugin_id: custom_article_tools_promoted_articles
+granularity: resource
+configuration:
+  methods: [GET]
+  formats: [json]
+  authentication: [cookie]
