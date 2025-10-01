@@ -1,0 +1,7 @@
+services:
+  custom_article_tools.article_insert_subscriber:
+    class: Drupal\custom_article_tools\EventSubscriber\ArticleInsertSubscriber
+    arguments:
+      - '@logger.factory'
+    tags:
+      - { name: event_subscriber }

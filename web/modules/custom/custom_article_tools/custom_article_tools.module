@@ -11,6 +11,8 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\node\NodeInterface;
 use Drupal\views\ViewExecutable;
 use Drupal\views\Plugin\views\query\QueryPluginBase;
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\custom_article_tools\Event\EntityInsertEvent;
 
 /**
  * Implements hook_entity_bundle_info_alter().
@@ -110,4 +112,18 @@ function custom_article_tools_views_query_alter(ViewExecutable $view, QueryPlugi
       ':now' => $now,
     ]);
   }
+}
+
+/**
+ * Implements hook_entity_insert().
+ *
+ * Dispatch a custom event when a new Article is created.
+ */
+function custom_article_tools_entity_insert(EntityInterface $entity): void {
+    // Create the event with the inserted entity.
+    //I wasn’t fully sure whether Drupal 10 provides a native entity insert event for node instances,
+    // so I decided to create my own custom event class and dispatch it explicitly here.
+    $event = new EntityInsertEvent($entity);
+    // Dispatch the event via the Symfony event dispatcher service.
+    \Drupal::service('event_dispatcher')->dispatch($event, EntityInsertEvent::NAME);
 }

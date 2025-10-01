@@ -1,0 +1,14 @@
+uuid: 4b9f1104-3744-497a-848e-f9c056694469
+langcode: en
+status: true
+dependencies: {  }
+id: custom_article_tools_promoted_articles
+plugin_id: custom_article_tools_promoted_articles
+granularity: resource
+configuration:
+  methods:
+    - GET
+  formats:
+    - json
+  authentication:
+    - cookie
