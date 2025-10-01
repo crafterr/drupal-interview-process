@@ -79,7 +79,11 @@ final class PromotedArticlesResource extends ResourceBase {
       return [
         'id'      => (int) $node->id(),
         'title'   => $node->label(),
-        'created' => (int) $node->getCreatedTime(),
+        'created' => \Drupal::service('date.formatter')->format(
+          $node->getCreatedTime(),
+          'custom',
+          'Y-m-d H:i:s'
+        ),
       ];
     }, $nodes);
 
