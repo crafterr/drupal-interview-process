@@ -1,0 +1,10 @@
+name: 'Custom Article Tools'
+type: module
+description: 'Custom module responsible for manipulate articles list.'
+package: Custom
+core_version_requirement: ^10 || ^11
+dependencies:
+  - drupal:node
+  - drupal:views
+  - drupal:rest
+  - drupal:serialization

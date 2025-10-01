@@ -1,0 +1,21 @@
+uuid: 8c836cb8-0992-4d8d-b3af-767f04fc786c
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_promote_newsletter
+    - node.type.article
+id: node.article.field_promote_newsletter
+field_name: field_promote_newsletter
+entity_type: node
+bundle: article
+label: 'Promote Newsletter'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

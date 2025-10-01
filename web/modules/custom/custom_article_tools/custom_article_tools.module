@@ -1,0 +1,113 @@
+<?php
+
+/**
+ * @file
+ * Primary module hooks for the Custom Article Tools module.
+ */
+
+use Drupal\custom_article_tools\Entity\Article;
+use Drupal\custom_article_tools\Entity\ArticleInterface;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\node\NodeInterface;
+use Drupal\views\ViewExecutable;
+use Drupal\views\Plugin\views\query\QueryPluginBase;
+
+/**
+ * Implements hook_entity_bundle_info_alter().
+ *
+ * Assigns the custom Article bundle class to the 'article' content type.
+ * This allows us to use instanceof ArticleInterface checks later in hooks.
+ */
+function custom_article_tools_entity_bundle_info_alter(&$bundles)
+{
+  if (!empty($bundles['node']['article'])) {
+    $bundles['node']['article']['class'] = Article::class;
+  }
+}
+
+/**
+ * Implements hook_form_alter().
+ *
+ * Alters the Article node form (create and edit) to:
+ * - Hide the original field widget for 'field_promote_newsletter'.
+ * - Add a custom checkbox element 'Promote to newsletter'.
+ * - Attach an entity builder to copy the checkbox value to the entity field.
+ */
+function custom_article_tools_form_alter(array &$form, FormStateInterface $form_state, $form_id) {
+  if (!in_array($form_id, ['node_article_form', 'node_article_edit_form'], TRUE)) {
+    return;
+  }
+  $form_object = $form_state->getFormObject();
+  if (!$form_object || !method_exists($form_object, 'getEntity')) {
+    return;
+  }
+
+  /** @var \Drupal\node\NodeInterface $node */
+  $node = $form_object->getEntity();
+  // Only apply if this is our custom Article bundle and the field exists.
+  if (!($node instanceof ArticleInterface) || !$node->hasField('field_promote_newsletter')) {
+    return;
+  }
+
+  // Hide the original field widget to avoid duplicate checkboxes.
+  if (isset($form['field_promote_newsletter'])) {
+    $form['field_promote_newsletter']['#access'] = FALSE;
+  }
+
+  // Default value comes from the entity field.
+  $default = !$node->get('field_promote_newsletter')->isEmpty()
+    ? (int) $node->get('field_promote_newsletter')->value
+    : 0;
+
+  // Add the custom checkbox element to the form.
+  $form['promote_to_newsletter'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Promote to newsletter'),
+    '#default_value' => $default,
+    '#weight' => 99,
+  ];
+
+  // Attach the entity builder to copy the value before saving the node.
+  // We use #entity_builders instead of a #submit handler because:
+  // - #entity_builders are invoked during EntityForm::buildEntity(),
+  //   which is the canonical place to map form values onto entity fields.
+  // - They are executed regardless of which submit button is clicked
+  //   (e.g., Save, Save and publish, Unpublish).
+  // - They run before the entity is saved, ensuring that the field value
+  //   is reliably set without needing to call $entity->save() manually.
+  // This makes it more robust and semantically correct than relying on #submit.
+  $form['#entity_builders'][] = 'article_submit_method';
+}
+
+/**
+ * Entity builder callback.
+ *
+ * Copies the value from the custom checkbox into the real
+ * 'field_promote_newsletter' field on the Article entity
+ * right before the entity is saved.
+ */
+function article_submit_method($entity_type, NodeInterface $entity, array &$form, FormStateInterface $form_state): void {
+  if ($entity instanceof ArticleInterface && $entity->hasField('field_promote_newsletter')) {
+    $value = (int) $form_state->getValue('promote_to_newsletter', 0);
+    $entity->set('field_promote_newsletter', $value);
+  }
+}
+
+/**
+ * Implements hook_views_query_alter().
+ *
+ * Alter the "articles_list" view query so that it excludes articles
+ * with a creation date in the future.
+ */
+function custom_article_tools_views_query_alter(ViewExecutable $view, QueryPluginBase $query) {
+  // Only alter the specific view we care about.
+  if ($view->id() === 'articles_list') {
+    // Add a condition: created <= current request time.
+    // Views stores the 'created' timestamp in seconds since epoch.
+    $now = \Drupal::time()->getRequestTime();
+
+    $query->addWhereExpression(0, 'node_field_data.created <= :now', [
+      ':now' => $now,
+    ]);
+  }
+}

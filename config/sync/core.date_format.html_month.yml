@@ -1,0 +1,10 @@
+uuid: 532992c7-3153-4d71-a9b0-5e7e5101a3fe
+langcode: en
+status: true
+dependencies: {  }
+_core:
+  default_config_hash: Z7KuCUwM_WdTNvLcoltuX3_8d-s-8FZkTN6KgNwF0eM
+id: html_month
+label: 'HTML Month'
+locked: true
+pattern: Y-m
